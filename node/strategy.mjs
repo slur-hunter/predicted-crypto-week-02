@@ -2,7 +2,23 @@
 // Signal (lab week02): trailing mean funding, short the 2 highest,
 // rebalance daily. Directional short beta with funding selection;
 // regime caveat recorded in leader-study.md.
-export const UNIVERSE = ['BTC', 'ETH', 'SOL', 'XRP', 'DOGE', 'ADA', 'LINK', 'AVAX'];
+// Perp universe verified on venue 2026-12-29: only these five of the
+// lab universe list a HYPERLIQUID perp; ADA/LINK/AVAX are spot-only.
+export const UNIVERSE = ['BTC', 'ETH', 'SOL', 'XRP', 'DOGE'];
+// Venue qty increments (GET /v1/instruments): orders off-step are
+// refused 422 qty_increment, so sizes floor to the step.
+export const QTY_INCREMENT = {
+  'BTC-PERP.HYPERLIQUID': 0.00001,
+  'ETH-PERP.HYPERLIQUID': 0.0001,
+  'SOL-PERP.HYPERLIQUID': 0.01,
+  'XRP-PERP.HYPERLIQUID': 1,
+  'DOGE-PERP.HYPERLIQUID': 1,
+};
+export function floorQty(symbol, qty) {
+  const step = QTY_INCREMENT[symbol] || 0.000001;
+  const floored = Math.floor(qty / step + 1e-9) * step;
+  return Number(floored.toFixed(8));
+}
 export const GROSS_CAP = 0.25;
 export const PER_SYMBOL_CAP = 0.125;
 export const DAILY_STOP_PCT = 1.0;
@@ -45,7 +61,7 @@ export function planOrders({ positions, equity, prices, targets, flatten = false
     orders.push({
       symbol,
       side: delta > 0 ? 'buy' : 'sell',
-      qty: Number(capped.toFixed(6)),
+      qty: floorQty(symbol, capped),
     });
   }
   return orders;
